@@ -1,4 +1,4 @@
--- Fearless Contract Hub v2.1 — UI Fluent + binds reduzidos
+-- Fearless Contract Hub v3 — UI "The Button" style
 -- Kanha edition
 
 if game.GameId ~= 10768266283 then
@@ -29,7 +29,7 @@ local Settings = {
     ESPDistance    = true,
     ESPTracers     = true,
     ESPSkeleton    = true,
-    ESPColor       = Color3.fromRGB(0, 255, 120),
+    ESPColor       = Color3.fromRGB(255, 42, 120),
     ESPTeamColor   = Color3.fromRGB(255, 200, 0),
     ESPMaxDistance = 600,
 
@@ -39,22 +39,27 @@ local Settings = {
     AimBone        = "Head",
     AimVisibleOnly = true,
     ShowFOV        = true,
-    FOVColor       = Color3.fromRGB(0, 200, 255),
+    FOVColor       = Color3.fromRGB(255, 42, 120),
 
     SilentAimEnabled = false,
     SilentHitChance  = 100,
     SilentFOV        = 200,
 
-    MenuColor   = Color3.fromRGB(28, 30, 38),
-    AccentColor = Color3.fromRGB(0, 170, 255),
+    -- Paleta
+    AccentColor = Color3.fromRGB(255, 42, 120),
+    BgColor     = Color3.fromRGB(10, 10, 12),
+    PanelColor  = Color3.fromRGB(17, 17, 20),
+    LineColor   = Color3.fromRGB(32, 32, 38),
+    TextColor   = Color3.fromRGB(235, 235, 240),
+    SubTextColor= Color3.fromRGB(138, 138, 150),
 }
 
--- ==================== KEYBINDS (só os 3 principais) ====================
+-- ==================== KEYBINDS (só os 4 principais) ====================
 local Keybinds = {
-    AimHold        = Enum.KeyCode.E,           -- segurar pra puxar
-    AimToggle      = Enum.KeyCode.F,           -- liga/desliga aimbot
-    ESPToggle      = Enum.KeyCode.H,           -- liga/desliga ESP
-    MenuToggle     = Enum.KeyCode.RightShift,  -- esconder/mostrar menu
+    AimHold    = Enum.KeyCode.E,
+    AimToggle  = Enum.KeyCode.F,
+    ESPToggle  = Enum.KeyCode.H,
+    MenuToggle = Enum.KeyCode.RightShift,
 }
 
 local KeybindLabels = {
@@ -365,147 +370,206 @@ end)
 -- ==================== UI HELPERS ====================
 local function round(obj, r)
     local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, r or 8)
+    c.CornerRadius = UDim.new(0, r or 6)
     c.Parent = obj
 end
 
 local function stroke(obj, color, thickness)
     local s = Instance.new("UIStroke")
-    s.Color = color or Color3.fromRGB(55, 60, 80)
+    s.Color = color
     s.Thickness = thickness or 1
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = obj
     return s
 end
 
--- ==================== MENU ====================
+-- ==================== ROOT ====================
 local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "FearlessHubV2"
+ScreenGui.Name = "FearlessHubV3"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = CoreGui
 
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.new(0, 660, 0, 460)
-Main.Position = UDim2.new(0.5, -330, 0.5, -230)
-Main.BackgroundColor3 = Settings.MenuColor
-Main.BorderSizePixel = 0
-Main.Active = true
-Main.Parent = ScreenGui
-round(Main, 10)
-stroke(Main, Color3.fromRGB(55, 60, 80), 1)
+local Window = Instance.new("Frame")
+Window.Name = "Window"
+Window.Size = UDim2.new(0, 760, 0, 500)
+Window.Position = UDim2.new(0.5, -380, 0.5, -250)
+Window.BackgroundColor3 = Settings.BgColor
+Window.BorderSizePixel = 0
+Window.Active = true
+Window.ClipsDescendants = true
+Window.Parent = ScreenGui
+round(Window, 8)
+stroke(Window, Color3.fromRGB(28, 28, 34), 1)
 
-local MainShadow = Instance.new("ImageLabel")
-MainShadow.Size = UDim2.new(1, 40, 1, 40)
-MainShadow.Position = UDim2.new(0, -20, 0, -20)
-MainShadow.BackgroundTransparency = 1
-MainShadow.Image = "rbxassetid://6014261993"
-MainShadow.ImageColor3 = Color3.new(0, 0, 0)
-MainShadow.ImageTransparency = 0.55
-MainShadow.ScaleType = Enum.ScaleType.Slice
-MainShadow.SliceCenter = Rect.new(49, 49, 450, 450)
-MainShadow.ZIndex = 0
-MainShadow.Parent = Main
+-- Sombra
+local Shadow = Instance.new("ImageLabel")
+Shadow.Size = UDim2.new(1, 60, 1, 60)
+Shadow.Position = UDim2.new(0, -30, 0, -30)
+Shadow.BackgroundTransparency = 1
+Shadow.Image = "rbxassetid://6014261993"
+Shadow.ImageColor3 = Color3.new(0, 0, 0)
+Shadow.ImageTransparency = 0.4
+Shadow.ScaleType = Enum.ScaleType.Slice
+Shadow.SliceCenter = Rect.new(49, 49, 450, 450)
+Shadow.ZIndex = 0
+Shadow.Parent = Window
+
+-- ============ TITLE BAR ============
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 42)
+TitleBar.BackgroundColor3 = Settings.BgColor
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = Window
+
+local TitleLine = Instance.new("Frame")
+TitleLine.Size = UDim2.new(1, 0, 0, 1)
+TitleLine.Position = UDim2.new(0, 0, 1, 0)
+TitleLine.BackgroundColor3 = Settings.LineColor
+TitleLine.BorderSizePixel = 0
+TitleLine.Parent = TitleBar
+
+local LogoDots = Instance.new("TextLabel")
+LogoDots.Size = UDim2.new(0, 60, 1, 0)
+LogoDots.Position = UDim2.new(0, 16, 0, 0)
+LogoDots.BackgroundTransparency = 1
+LogoDots.Text = "◇◆□"
+LogoDots.TextColor3 = Settings.AccentColor
+LogoDots.Font = Enum.Font.GothamBold
+LogoDots.TextSize = 18
+LogoDots.TextXAlignment = Enum.TextXAlignment.Left
+LogoDots.Parent = TitleBar
+
+local LogoText = Instance.new("TextLabel")
+LogoText.Size = UDim2.new(0, 300, 1, 0)
+LogoText.Position = UDim2.new(0, 82, 0, 0)
+LogoText.BackgroundTransparency = 1
+LogoText.Text = "FEARLESS HUB"
+LogoText.TextColor3 = Settings.TextColor
+LogoText.Font = Enum.Font.GothamBlack
+LogoText.TextSize = 15
+LogoText.TextXAlignment = Enum.TextXAlignment.Left
+LogoText.Parent = TitleBar
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 30, 0, 26)
+MinimizeBtn.Position = UDim2.new(1, -72, 0.5, -13)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+MinimizeBtn.BorderSizePixel = 0
+MinimizeBtn.Text = "—"
+MinimizeBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 14
+MinimizeBtn.Parent = TitleBar
+round(MinimizeBtn, 6)
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 30, 0, 26)
+CloseBtn.Position = UDim2.new(1, -38, 0.5, -13)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = Color3.fromRGB(200, 200, 210)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 16
+CloseBtn.Parent = TitleBar
+round(CloseBtn, 6)
+
+local collapsed = false
+MinimizeBtn.MouseButton1Click:Connect(function()
+    collapsed = not collapsed
+    Window.Size = collapsed and UDim2.new(0, 760, 0, 42) or UDim2.new(0, 760, 0, 500)
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    Window.Visible = not Window.Visible
+end)
 
 -- ============ SIDEBAR ============
 local Sidebar = Instance.new("Frame")
-Sidebar.Size = UDim2.new(0, 160, 1, 0)
-Sidebar.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+Sidebar.Size = UDim2.new(0, 170, 1, -42)
+Sidebar.Position = UDim2.new(0, 0, 0, 42)
+Sidebar.BackgroundColor3 = Settings.BgColor
 Sidebar.BorderSizePixel = 0
-Sidebar.Parent = Main
-round(Sidebar, 10)
+Sidebar.Parent = Window
 
-local Logo = Instance.new("TextLabel")
-Logo.Size = UDim2.new(1, 0, 0, 50)
-Logo.BackgroundTransparency = 1
-Logo.Text = "KANHA HUB"
-Logo.TextColor3 = Settings.AccentColor
-Logo.Font = Enum.Font.GothamBlack
-Logo.TextSize = 18
-Logo.Parent = Sidebar
-
-local LogoSub = Instance.new("TextLabel")
-LogoSub.Size = UDim2.new(1, 0, 0, 14)
-LogoSub.Position = UDim2.new(0, 0, 0, 32)
-LogoSub.BackgroundTransparency = 1
-LogoSub.Text = "Fearless Contract"
-LogoSub.TextColor3 = Color3.fromRGB(120, 130, 160)
-LogoSub.Font = Enum.Font.Gotham
-LogoSub.TextSize = 10
-LogoSub.Parent = Sidebar
+local SideLine = Instance.new("Frame")
+SideLine.Size = UDim2.new(0, 1, 1, 0)
+SideLine.Position = UDim2.new(1, -1, 0, 0)
+SideLine.BackgroundColor3 = Settings.LineColor
+SideLine.BorderSizePixel = 0
+SideLine.Parent = Sidebar
 
 local TabList = Instance.new("Frame")
-TabList.Size = UDim2.new(1, -16, 1, -70)
-TabList.Position = UDim2.new(0, 8, 0, 60)
+TabList.Size = UDim2.new(1, -16, 1, -16)
+TabList.Position = UDim2.new(0, 8, 0, 8)
 TabList.BackgroundTransparency = 1
 TabList.Parent = Sidebar
 
 local TabLayout = Instance.new("UIListLayout")
-TabLayout.Padding = UDim.new(0, 4)
+TabLayout.Padding = UDim.new(0, 2)
 TabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 TabLayout.Parent = TabList
 
--- ============ CONTENT AREA ============
+-- ============ CONTENT ============
 local Content = Instance.new("Frame")
-Content.Size = UDim2.new(1, -160, 1, 0)
-Content.Position = UDim2.new(0, 160, 0, 0)
+Content.Size = UDim2.new(1, -171, 1, -42)
+Content.Position = UDim2.new(0, 171, 0, 42)
 Content.BackgroundTransparency = 1
-Content.Parent = Main
+Content.Parent = Window
 
-local TopBar = Instance.new("Frame")
-TopBar.Size = UDim2.new(1, 0, 0, 50)
-TopBar.BackgroundTransparency = 1
-TopBar.Parent = Content
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, -40, 0, 70)
+Header.Position = UDim2.new(0, 24, 0, 16)
+Header.BackgroundTransparency = 1
+Header.Parent = Content
 
 local PageTitle = Instance.new("TextLabel")
-PageTitle.Size = UDim2.new(0, 200, 1, 0)
-PageTitle.Position = UDim2.new(0, 24, 0, 0)
+PageTitle.Size = UDim2.new(1, 0, 0, 30)
+PageTitle.Position = UDim2.new(0, 0, 0, 0)
 PageTitle.BackgroundTransparency = 1
-PageTitle.Text = "ESP"
-PageTitle.TextColor3 = Color3.fromRGB(240, 245, 255)
+PageTitle.Text = "Visual"
+PageTitle.TextColor3 = Settings.TextColor
 PageTitle.Font = Enum.Font.GothamBold
-PageTitle.TextSize = 20
+PageTitle.TextSize = 24
 PageTitle.TextXAlignment = Enum.TextXAlignment.Left
-PageTitle.Parent = TopBar
+PageTitle.Parent = Header
 
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 30, 0, 30)
-CloseBtn.Position = UDim2.new(1, -42, 0, 10)
-CloseBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 40)
-CloseBtn.Text = "×"
-CloseBtn.TextColor3 = Color3.fromRGB(255, 180, 180)
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 18
-CloseBtn.Parent = TopBar
-round(CloseBtn, 6)
-CloseBtn.MouseButton1Click:Connect(function()
-    Main.Visible = not Main.Visible
-end)
+local PageSub = Instance.new("TextLabel")
+PageSub.Size = UDim2.new(1, 0, 0, 18)
+PageSub.Position = UDim2.new(0, 0, 0, 34)
+PageSub.BackgroundTransparency = 1
+PageSub.Text = "Extra utilities"
+PageSub.TextColor3 = Settings.SubTextColor
+PageSub.Font = Enum.Font.Gotham
+PageSub.TextSize = 12
+PageSub.TextXAlignment = Enum.TextXAlignment.Left
+PageSub.Parent = Header
 
 local Scroll = Instance.new("ScrollingFrame")
-Scroll.Size = UDim2.new(1, -24, 1, -60)
-Scroll.Position = UDim2.new(0, 12, 0, 54)
+Scroll.Size = UDim2.new(1, -40, 1, -100)
+Scroll.Position = UDim2.new(0, 24, 0, 92)
 Scroll.BackgroundTransparency = 1
 Scroll.BorderSizePixel = 0
-Scroll.ScrollBarThickness = 3
+Scroll.ScrollBarThickness = 4
 Scroll.ScrollBarImageColor3 = Settings.AccentColor
 Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 Scroll.Parent = Content
 
-local ItemLayout = Instance.new("UIListLayout")
-ItemLayout.Padding = UDim.new(0, 8)
-ItemLayout.SortOrder = Enum.SortOrder.LayoutOrder
-ItemLayout.Parent = Scroll
+local ScrollLayout = Instance.new("UIListLayout")
+ScrollLayout.Padding = UDim.new(0, 6)
+ScrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ScrollLayout.Parent = Scroll
 
 -- ============ DRAG ============
 do
     local dragging, dragStart, startPos
-    Main.InputBegan:Connect(function(input)
+    TitleBar.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = true
             dragStart = input.Position
-            startPos = Main.Position
+            startPos = Window.Position
             input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
                     dragging = false
@@ -516,7 +580,7 @@ do
     UserInputService.InputChanged:Connect(function(input)
         if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
             local delta = input.Position - dragStart
-            Main.Position = UDim2.new(
+            Window.Position = UDim2.new(
                 startPos.X.Scale, startPos.X.Offset + delta.X,
                 startPos.Y.Scale, startPos.Y.Offset + delta.Y
             )
@@ -536,117 +600,178 @@ local function clearContent()
     end
 end
 
-local function makeTabButton(name)
+local function makeTabButton(name, icon)
     local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 34)
-    btn.BackgroundColor3 = Color3.fromRGB(30, 33, 42)
+    btn.Size = UDim2.new(1, 0, 0, 36)
+    btn.BackgroundColor3 = Settings.BgColor
     btn.BorderSizePixel = 0
-    btn.Text = "   " .. name
-    btn.TextColor3 = Color3.fromRGB(160, 170, 200)
-    btn.Font = Enum.Font.Gotham
-    btn.TextSize = 13
-    btn.TextXAlignment = Enum.TextXAlignment.Left
+    btn.Text = ""
+    btn.AutoButtonColor = false
     btn.Parent = TabList
     round(btn, 6)
 
     local indicator = Instance.new("Frame")
-    indicator.Size = UDim2.new(0, 3, 1, 0)
+    indicator.Size = UDim2.new(0, 3, 0, 20)
+    indicator.Position = UDim2.new(0, 0, 0.5, -10)
     indicator.BackgroundColor3 = Settings.AccentColor
     indicator.BorderSizePixel = 0
-    indicator.Parent = btn
     indicator.Visible = false
+    indicator.Parent = btn
+    round(indicator, 2)
+
+    local ico = Instance.new("TextLabel")
+    ico.Size = UDim2.new(0, 28, 1, 0)
+    ico.Position = UDim2.new(0, 14, 0, 0)
+    ico.BackgroundTransparency = 1
+    ico.Text = icon
+    ico.TextColor3 = Settings.SubTextColor
+    ico.Font = Enum.Font.GothamBold
+    ico.TextSize = 16
+    ico.TextXAlignment = Enum.TextXAlignment.Center
+    ico.Parent = btn
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -46, 1, 0)
+    lbl.Position = UDim2.new(0, 46, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = name
+    lbl.TextColor3 = Settings.SubTextColor
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = btn
 
     btn.MouseEnter:Connect(function()
         if CurrentTab ~= name then
             TweenService:Create(btn, TweenInfo.new(0.15), {
-                BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+                BackgroundColor3 = Color3.fromRGB(20, 20, 25)
             }):Play()
         end
     end)
     btn.MouseLeave:Connect(function()
         if CurrentTab ~= name then
             TweenService:Create(btn, TweenInfo.new(0.15), {
-                BackgroundColor3 = Color3.fromRGB(30, 33, 42)
+                BackgroundColor3 = Settings.BgColor
             }):Play()
         end
     end)
 
-    return btn, indicator
+    return btn, indicator, ico, lbl
 end
 
 local function selectTab(name)
     if CurrentTab == name then return end
     CurrentTab = name
-    PageTitle.Text = name
 
     for tabName, data in pairs(Tabs) do
         local active = (tabName == name)
-        TweenService:Create(data.btn, TweenInfo.new(0.15), {
-            BackgroundColor3 = active and Settings.AccentColor or Color3.fromRGB(30, 33, 42),
-            TextColor3 = active and Color3.new(1, 1, 1) or Color3.fromRGB(160, 170, 200),
-        }):Play()
         data.indicator.Visible = active
+        TweenService:Create(data.btn, TweenInfo.new(0.15), {
+            BackgroundColor3 = active and Color3.fromRGB(30, 12, 22) or Settings.BgColor,
+        }):Play()
+        TweenService:Create(data.lbl, TweenInfo.new(0.15), {
+            TextColor3 = active and Settings.TextColor or Settings.SubTextColor,
+        }):Play()
+        TweenService:Create(data.ico, TweenInfo.new(0.15), {
+            TextColor3 = active and Settings.AccentColor or Settings.SubTextColor,
+        }):Play()
     end
 
     clearContent()
-    if name == "ESP" then buildESPTab()
-    elseif name == "Aimbot" then buildAimbotTab()
-    elseif name == "Silent" then buildSilentTab()
-    elseif name == "Colors" then buildColorsTab()
-    elseif name == "Keybinds" then buildKeybindsTab()
+    if name == "Visual" then
+        PageTitle.Text = "Visual"
+        PageSub.Text = "ESP and rendering"
+        buildVisualTab()
+    elseif name == "Combat" then
+        PageTitle.Text = "Combat"
+        PageSub.Text = "Aimbot and silent aim"
+        buildCombatTab()
+    elseif name == "Colors" then
+        PageTitle.Text = "Colors"
+        PageSub.Text = "Customize the palette"
+        buildColorsTab()
+    elseif name == "Keybinds" then
+        PageTitle.Text = "Keybinds"
+        PageSub.Text = "Rebind keys"
+        buildKeybindsTab()
     end
 end
 
-local function createTab(name)
-    local btn, indicator = makeTabButton(name)
-    Tabs[name] = { btn = btn, indicator = indicator }
+local function createTab(name, icon)
+    local btn, indicator, ico, lbl = makeTabButton(name, icon)
+    Tabs[name] = { btn = btn, indicator = indicator, ico = ico, lbl = lbl }
     btn.MouseButton1Click:Connect(function() selectTab(name) end)
 end
 
 -- ============ WIDGETS ============
-local function makeCard(height)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, -8, 0, height)
-    card.BackgroundColor3 = Color3.fromRGB(34, 37, 46)
-    card.BorderSizePixel = 0
-    card.Parent = Scroll
-    round(card, 8)
-    stroke(card, Color3.fromRGB(48, 52, 66), 1)
-    return card
+
+-- Row base (texto à esquerda, controles à direita)
+local function makeRow(height)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -8, 0, height or 40)
+    row.BackgroundTransparency = 1
+    row.Parent = Scroll
+    return row
 end
 
-local function makeToggle(parent, name, getter, setter)
-    local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, 0, 0, 44)
-    row.BackgroundTransparency = 1
-    row.Parent = parent
+local function makeToggle(name, getter, setter, hasPlus, plusCallback)
+    local row = makeRow(40)
 
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -80, 1, 0)
-    label.Position = UDim2.new(0, 12, 0, 0)
+    label.Size = UDim2.new(1, -110, 1, 0)
     label.BackgroundTransparency = 1
     label.Text = name
-    label.TextColor3 = Color3.fromRGB(230, 235, 245)
+    label.TextColor3 = Settings.TextColor
     label.Font = Enum.Font.Gotham
-    label.TextSize = 13
+    label.TextSize = 14
     label.TextXAlignment = Enum.TextXAlignment.Left
     label.Parent = row
 
-    local track = Instance.new("Frame")
-    track.Size = UDim2.new(0, 42, 0, 22)
-    track.Position = UDim2.new(1, -54, 0.5, -11)
-    track.BackgroundColor3 = getter() and Settings.AccentColor or Color3.fromRGB(55, 60, 80)
-    track.BorderSizePixel = 0
-    track.Parent = row
-    round(track, 11)
+    -- Plus button (opcional)
+    if hasPlus then
+        local plus = Instance.new("TextButton")
+        plus.Size = UDim2.new(0, 26, 0, 24)
+        plus.Position = UDim2.new(1, -100, 0.5, -12)
+        plus.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+        plus.BorderSizePixel = 0
+        plus.Text = "+"
+        plus.TextColor3 = Color3.fromRGB(200, 200, 210)
+        plus.Font = Enum.Font.GothamBold
+        plus.TextSize = 14
+        plus.AutoButtonColor = false
+        plus.Parent = row
+        round(plus, 5)
+        plus.MouseButton1Click:Connect(function()
+            if plusCallback then plusCallback() end
+        end)
+        plus.MouseEnter:Connect(function()
+            TweenService:Create(plus, TweenInfo.new(0.1), {
+                BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+            }):Play()
+        end)
+        plus.MouseLeave:Connect(function()
+            TweenService:Create(plus, TweenInfo.new(0.1), {
+                BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+            }):Play()
+        end)
+    end
+
+    -- Pill switch
+    local pill = Instance.new("Frame")
+    pill.Size = UDim2.new(0, 40, 0, 20)
+    pill.Position = UDim2.new(1, -46, 0.5, -10)
+    pill.BackgroundColor3 = getter() and Settings.AccentColor or Color3.fromRGB(40, 40, 48)
+    pill.BorderSizePixel = 0
+    pill.Parent = row
+    round(pill, 10)
 
     local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 16, 0, 16)
-    knob.Position = UDim2.new(0, getter() and 23 or 3, 0.5, -8)
+    knob.Size = UDim2.new(0, 14, 0, 14)
+    knob.Position = UDim2.new(0, getter() and 23 or 3, 0.5, -7)
     knob.BackgroundColor3 = Color3.new(1, 1, 1)
     knob.BorderSizePixel = 0
-    knob.Parent = track
-    round(knob, 8)
+    knob.Parent = pill
+    round(knob, 7)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
@@ -657,47 +782,48 @@ local function makeToggle(parent, name, getter, setter)
     btn.MouseButton1Click:Connect(function()
         local new = not getter()
         setter(new)
-        TweenService:Create(track, TweenInfo.new(0.15), {
-            BackgroundColor3 = new and Settings.AccentColor or Color3.fromRGB(55, 60, 80)
+        TweenService:Create(pill, TweenInfo.new(0.15), {
+            BackgroundColor3 = new and Settings.AccentColor or Color3.fromRGB(40, 40, 48)
         }):Play()
         TweenService:Create(knob, TweenInfo.new(0.15), {
-            Position = UDim2.new(0, new and 23 or 3, 0.5, -8)
+            Position = UDim2.new(0, new and 23 or 3, 0.5, -7)
         }):Play()
     end)
 end
 
-local function makeSlider(parent, name, getter, setter, min, max, step, suffix)
-    local card = makeCard(60)
-    card.Size = UDim2.new(1, -8, 0, 60)
+local function makeSlider(name, getter, setter, min, max, step, suffix)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -8, 0, 56)
+    row.BackgroundTransparency = 1
+    row.Parent = Scroll
 
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -20, 0, 20)
-    label.Position = UDim2.new(0, 12, 0, 6)
+    label.Size = UDim2.new(1, -60, 0, 22)
     label.BackgroundTransparency = 1
     label.Text = name
-    label.TextColor3 = Color3.fromRGB(230, 235, 245)
+    label.TextColor3 = Settings.TextColor
     label.Font = Enum.Font.Gotham
-    label.TextSize = 13
+    label.TextSize = 14
     label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = card
+    label.Parent = row
 
     local valLabel = Instance.new("TextLabel")
-    valLabel.Size = UDim2.new(0, 80, 0, 20)
-    valLabel.Position = UDim2.new(1, -92, 0, 6)
+    valLabel.Size = UDim2.new(0, 60, 0, 22)
+    valLabel.Position = UDim2.new(1, -60, 0, 0)
     valLabel.BackgroundTransparency = 1
     valLabel.Text = tostring(getter()) .. (suffix or "")
     valLabel.TextColor3 = Settings.AccentColor
     valLabel.Font = Enum.Font.GothamBold
     valLabel.TextSize = 13
     valLabel.TextXAlignment = Enum.TextXAlignment.Right
-    valLabel.Parent = card
+    valLabel.Parent = row
 
     local bar = Instance.new("Frame")
-    bar.Size = UDim2.new(1, -24, 0, 6)
-    bar.Position = UDim2.new(0, 12, 0, 40)
-    bar.BackgroundColor3 = Color3.fromRGB(50, 54, 68)
+    bar.Size = UDim2.new(1, 0, 0, 6)
+    bar.Position = UDim2.new(0, 0, 0, 34)
+    bar.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
     bar.BorderSizePixel = 0
-    bar.Parent = card
+    bar.Parent = row
     round(bar, 3)
 
     local fill = Instance.new("Frame")
@@ -714,10 +840,8 @@ local function makeSlider(parent, name, getter, setter, min, max, step, suffix)
     knob.BorderSizePixel = 0
     knob.Parent = bar
     round(knob, 7)
-    stroke(knob, Settings.AccentColor, 2)
 
     local dragging = false
-
     local function setFromX(x)
         local absX = bar.AbsolutePosition.X
         local absW = bar.AbsoluteSize.X
@@ -735,7 +859,7 @@ local function makeSlider(parent, name, getter, setter, min, max, step, suffix)
     btn.Size = UDim2.new(1, 0, 1, 0)
     btn.BackgroundTransparency = 1
     btn.Text = ""
-    btn.Parent = card
+    btn.Parent = row
 
     btn.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -753,41 +877,37 @@ local function makeSlider(parent, name, getter, setter, min, max, step, suffix)
             setFromX(input.Position.X)
         end
     end)
-
-    return card
 end
 
-local function makeDropdown(parent, name, options, getter, setter)
-    local card = makeCard(44)
-    card.Size = UDim2.new(1, -8, 0, 44)
+local function makeDropdown(name, options, getter, setter)
+    local row = makeRow(40)
 
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -20, 1, 0)
-    label.Position = UDim2.new(0, 12, 0, 0)
+    label.Size = UDim2.new(1, -120, 1, 0)
     label.BackgroundTransparency = 1
     label.Text = name
-    label.TextColor3 = Color3.fromRGB(230, 235, 245)
+    label.TextColor3 = Settings.TextColor
     label.Font = Enum.Font.Gotham
-    label.TextSize = 13
+    label.TextSize = 14
     label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = card
+    label.Parent = row
 
     local current = Instance.new("TextLabel")
-    current.Size = UDim2.new(0, 100, 1, 0)
-    current.Position = UDim2.new(1, -112, 0, 0)
-    current.BackgroundTransparency = 1
+    current.Size = UDim2.new(0, 100, 0, 24)
+    current.Position = UDim2.new(1, -106, 0.5, -12)
+    current.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
     current.Text = tostring(getter()) .. " ▾"
     current.TextColor3 = Settings.AccentColor
     current.Font = Enum.Font.GothamBold
-    current.TextSize = 13
-    current.TextXAlignment = Enum.TextXAlignment.Right
-    current.Parent = card
+    current.TextSize = 12
+    current.Parent = row
+    round(current, 5)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
     btn.BackgroundTransparency = 1
     btn.Text = ""
-    btn.Parent = card
+    btn.Parent = row
 
     local open = false
     local list = nil
@@ -800,27 +920,34 @@ local function makeDropdown(parent, name, options, getter, setter)
         end
         open = true
         list = Instance.new("Frame")
-        list.Size = UDim2.new(1, 0, 0, #options * 30)
-        list.Position = UDim2.new(0, 0, 1, 4)
-        list.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+        list.Size = UDim2.new(0, 100, 0, #options * 28)
+        list.Position = UDim2.new(1, -106, 1, 2)
+        list.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
         list.BorderSizePixel = 0
-        list.Parent = card
+        list.Parent = row
         list.ZIndex = 5
         round(list, 6)
-        stroke(list, Color3.fromRGB(60, 65, 90), 1)
+        stroke(list, Settings.LineColor, 1)
 
         for i, opt in ipairs(options) do
             local optBtn = Instance.new("TextButton")
-            optBtn.Size = UDim2.new(1, 0, 0, 30)
-            optBtn.Position = UDim2.new(0, 0, 0, (i - 1) * 30)
+            optBtn.Size = UDim2.new(1, 0, 0, 28)
+            optBtn.Position = UDim2.new(0, 0, 0, (i - 1) * 28)
             optBtn.BackgroundTransparency = 1
-            optBtn.Text = "  " .. opt
-            optBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
+            optBtn.Text = opt
+            optBtn.TextColor3 = Settings.TextColor
             optBtn.Font = Enum.Font.Gotham
-            optBtn.TextSize = 13
-            optBtn.TextXAlignment = Enum.TextXAlignment.Left
+            optBtn.TextSize = 12
+            optBtn.AutoButtonColor = false
             optBtn.ZIndex = 6
             optBtn.Parent = list
+            optBtn.MouseEnter:Connect(function()
+                optBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
+            end)
+            optBtn.MouseLeave:Connect(function()
+                optBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+                optBtn.BackgroundTransparency = 1
+            end)
             optBtn.MouseButton1Click:Connect(function()
                 setter(opt)
                 current.Text = opt .. " ▾"
@@ -831,35 +958,33 @@ local function makeDropdown(parent, name, options, getter, setter)
     end)
 end
 
-local function makeColorPicker(parent, name, getter, setter)
-    local card = makeCard(44)
-    card.Size = UDim2.new(1, -8, 0, 44)
+local function makeColorPicker(name, getter, setter)
+    local row = makeRow(40)
 
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, -80, 1, 0)
-    label.Position = UDim2.new(0, 12, 0, 0)
+    label.Size = UDim2.new(1, -70, 1, 0)
     label.BackgroundTransparency = 1
     label.Text = name
-    label.TextColor3 = Color3.fromRGB(230, 235, 245)
+    label.TextColor3 = Settings.TextColor
     label.Font = Enum.Font.Gotham
-    label.TextSize = 13
+    label.TextSize = 14
     label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Parent = card
+    label.Parent = row
 
     local swatch = Instance.new("Frame")
-    swatch.Size = UDim2.new(0, 44, 0, 24)
-    swatch.Position = UDim2.new(1, -56, 0.5, -12)
+    swatch.Size = UDim2.new(0, 40, 0, 22)
+    swatch.Position = UDim2.new(1, -46, 0.5, -11)
     swatch.BackgroundColor3 = getter()
     swatch.BorderSizePixel = 0
-    swatch.Parent = card
-    round(swatch, 6)
-    stroke(swatch, Color3.fromRGB(80, 85, 110), 1)
+    swatch.Parent = row
+    round(swatch, 5)
+    stroke(swatch, Color3.fromRGB(60, 60, 70), 1)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
     btn.BackgroundTransparency = 1
     btn.Text = ""
-    btn.Parent = card
+    btn.Parent = row
 
     local panel = nil
     local open = false
@@ -872,32 +997,31 @@ local function makeColorPicker(parent, name, getter, setter)
         end
         open = true
         panel = Instance.new("Frame")
-        panel.Size = UDim2.new(0, 220, 0, 140)
-        panel.Position = UDim2.new(1, -220, 1, 4)
-        panel.BackgroundColor3 = Color3.fromRGB(40, 44, 56)
+        panel.Size = UDim2.new(0, 240, 0, 130)
+        panel.Position = UDim2.new(1, -240, 1, 4)
+        panel.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
         panel.BorderSizePixel = 0
-        panel.Parent = card
+        panel.Parent = row
         panel.ZIndex = 10
         round(panel, 8)
-        stroke(panel, Color3.fromRGB(60, 65, 90), 1)
+        stroke(panel, Settings.LineColor, 1)
 
         local function sliderRow(labelText, y, curVal, setV)
             local l = Instance.new("TextLabel")
-            l.Size = UDim2.new(0, 50, 0, 24)
-            l.Position = UDim2.new(0, 10, 0, y)
+            l.Size = UDim2.new(0, 20, 0, 24)
+            l.Position = UDim2.new(0, 12, 0, y)
             l.BackgroundTransparency = 1
             l.Text = labelText
-            l.TextColor3 = Color3.fromRGB(200, 210, 230)
-            l.Font = Enum.Font.Gotham
+            l.TextColor3 = Settings.SubTextColor
+            l.Font = Enum.Font.GothamBold
             l.TextSize = 12
-            l.TextXAlignment = Enum.TextXAlignment.Left
             l.Parent = panel
             l.ZIndex = 11
 
             local bar = Instance.new("Frame")
-            bar.Size = UDim2.new(1, -80, 0, 6)
-            bar.Position = UDim2.new(0, 60, 0, y + 9)
-            bar.BackgroundColor3 = Color3.fromRGB(60, 65, 90)
+            bar.Size = UDim2.new(1, -50, 0, 5)
+            bar.Position = UDim2.new(0, 38, 0, y + 10)
+            bar.BackgroundColor3 = Color3.fromRGB(40, 40, 48)
             bar.BorderSizePixel = 0
             bar.Parent = panel
             bar.ZIndex = 11
@@ -949,77 +1073,62 @@ local function makeColorPicker(parent, name, getter, setter)
 
         sliderRow("R", 10, r, function(v)
             r = v
-            setter(Color3.fromRGB(r, g, b))
-            swatch.BackgroundColor3 = Color3.fromRGB(r, g, b)
+            local c = Color3.fromRGB(r, g, b)
+            setter(c)
+            swatch.BackgroundColor3 = c
         end)
         sliderRow("G", 45, g, function(v)
             g = v
-            setter(Color3.fromRGB(r, g, b))
-            swatch.BackgroundColor3 = Color3.fromRGB(r, g, b)
+            local c = Color3.fromRGB(r, g, b)
+            setter(c)
+            swatch.BackgroundColor3 = c
         end)
         sliderRow("B", 80, b, function(v)
             b = v
-            setter(Color3.fromRGB(r, g, b))
-            swatch.BackgroundColor3 = Color3.fromRGB(r, g, b)
+            local c = Color3.fromRGB(r, g, b)
+            setter(c)
+            swatch.BackgroundColor3 = c
         end)
     end)
 end
 
--- ============ TABS BUILDERS ============
-function buildESPTab()
-    local card = makeCard(0)
-    card.Size = UDim2.new(1, -8, 0, 44 * 7 + 16)
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 2)
-    layout.Parent = card
-
-    makeToggle(card, "ESP Master", function() return Settings.ESPEnabled end, function(v) Settings.ESPEnabled = v end)
-    makeToggle(card, "Box",        function() return Settings.ESPBox end,     function(v) Settings.ESPBox = v end)
-    makeToggle(card, "Name",       function() return Settings.ESPName end,    function(v) Settings.ESPName = v end)
-    makeToggle(card, "Health",     function() return Settings.ESPHealth end,  function(v) Settings.ESPHealth = v end)
-    makeToggle(card, "Distance",   function() return Settings.ESPDistance end,function(v) Settings.ESPDistance = v end)
-    makeToggle(card, "Tracers",    function() return Settings.ESPTracers end, function(v) Settings.ESPTracers = v end)
-    makeToggle(card, "Skeleton",   function() return Settings.ESPSkeleton end,function(v) Settings.ESPSkeleton = v end)
-
-    makeSlider(Scroll, "Max Distance", function() return Settings.ESPMaxDistance end, function(v) Settings.ESPMaxDistance = v end, 100, 3000, 50, "m")
+-- ============ TAB BUILDERS ============
+function buildVisualTab()
+    makeToggle("ESP",        function() return Settings.ESPEnabled end,  function(v) Settings.ESPEnabled = v end, true, function()
+        Settings.ESPEnabled = not Settings.ESPEnabled
+    end)
+    makeToggle("Box",        function() return Settings.ESPBox end,      function(v) Settings.ESPBox = v end)
+    makeToggle("Name",       function() return Settings.ESPName end,     function(v) Settings.ESPName = v end)
+    makeToggle("Health",     function() return Settings.ESPHealth end,   function(v) Settings.ESPHealth = v end)
+    makeToggle("Distance",   function() return Settings.ESPDistance end, function(v) Settings.ESPDistance = v end)
+    makeToggle("Tracers",    function() return Settings.ESPTracers end,  function(v) Settings.ESPTracers = v end)
+    makeToggle("Skeleton",   function() return Settings.ESPSkeleton end, function(v) Settings.ESPSkeleton = v end)
+    makeToggle("Show FOV",   function() return Settings.ShowFOV end,     function(v) Settings.ShowFOV = v end)
+    makeSlider("Max Distance", function() return Settings.ESPMaxDistance end, function(v) Settings.ESPMaxDistance = v end, 100, 3000, 50, "m")
 end
 
-function buildAimbotTab()
-    local card = makeCard(0)
-    card.Size = UDim2.new(1, -8, 0, 44 * 3 + 16)
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 2)
-    layout.Parent = card
+function buildCombatTab()
+    makeToggle("Aimbot",       function() return Settings.AimbotEnabled end,  function(v) Settings.AimbotEnabled = v end, true, function()
+        Settings.AimbotEnabled = not Settings.AimbotEnabled
+    end)
+    makeToggle("Silent Aim",   function() return Settings.SilentAimEnabled end, function(v) Settings.SilentAimEnabled = v end)
+    makeToggle("Visible Only", function() return Settings.AimVisibleOnly end, function(v) Settings.AimVisibleOnly = v end)
 
-    makeToggle(card, "Aimbot",       function() return Settings.AimbotEnabled end,  function(v) Settings.AimbotEnabled = v end)
-    makeToggle(card, "Visible Only", function() return Settings.AimVisibleOnly end, function(v) Settings.AimVisibleOnly = v end)
-    makeToggle(card, "Show FOV",     function() return Settings.ShowFOV end,        function(v) Settings.ShowFOV = v end)
+    makeSlider("FOV",       function() return Settings.AimFOV end,        function(v) Settings.AimFOV = v end,        10, 600, 5, "px")
+    makeSlider("Power",     function() return Settings.AimSmoothness end, function(v) Settings.AimSmoothness = v end, 0.05, 1.0, 0.05, "")
+    makeDropdown("Target Bone", {"Head", "Torso"}, function() return Settings.AimBone end, function(v) Settings.AimBone = v end)
 
-    makeSlider(Scroll, "FOV",    function() return Settings.AimFOV end,        function(v) Settings.AimFOV = v end,        10, 600, 5, "px")
-    makeSlider(Scroll, "Power",  function() return Settings.AimSmoothness end, function(v) Settings.AimSmoothness = v end, 0.05, 1.0, 0.05, "")
-    makeDropdown(Scroll, "Target Bone", { "Head", "Torso" }, function() return Settings.AimBone end, function(v) Settings.AimBone = v end)
-end
-
-function buildSilentTab()
-    local card = makeCard(0)
-    card.Size = UDim2.new(1, -8, 0, 44 * 1 + 16)
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 2)
-    layout.Parent = card
-
-    makeToggle(card, "Silent Aim", function() return Settings.SilentAimEnabled end, function(v) Settings.SilentAimEnabled = v end)
-
-    makeSlider(Scroll, "Silent FOV", function() return Settings.SilentFOV end,       function(v) Settings.SilentFOV = v end,       10, 600, 5, "px")
-    makeSlider(Scroll, "Hit Chance", function() return Settings.SilentHitChance end, function(v) Settings.SilentHitChance = v end, 0, 100, 5, "%")
+    makeSlider("Silent FOV", function() return Settings.SilentFOV end,       function(v) Settings.SilentFOV = v end,       10, 600, 5, "px")
+    makeSlider("Hit Chance", function() return Settings.SilentHitChance end, function(v) Settings.SilentHitChance = v end, 0, 100, 5, "%")
 end
 
 function buildColorsTab()
-    makeColorPicker(Scroll, "ESP Visible", function() return Settings.ESPColor end, function(v) Settings.ESPColor = v end)
-    makeColorPicker(Scroll, "ESP Team",    function() return Settings.ESPTeamColor end, function(v) Settings.ESPTeamColor = v end)
-    makeColorPicker(Scroll, "FOV Circle",  function() return Settings.FOVColor end, function(v) Settings.FOVColor = v end)
-    makeColorPicker(Scroll, "Accent",      function() return Settings.AccentColor end, function(v)
+    makeColorPicker("ESP Visible", function() return Settings.ESPColor end, function(v) Settings.ESPColor = v end)
+    makeColorPicker("ESP Team",    function() return Settings.ESPTeamColor end, function(v) Settings.ESPTeamColor = v end)
+    makeColorPicker("FOV Circle",  function() return Settings.FOVColor end, function(v) Settings.FOVColor = v end)
+    makeColorPicker("Accent",      function() return Settings.AccentColor end, function(v)
         Settings.AccentColor = v
-        Logo.TextColor3 = v
+        LogoDots.TextColor3 = v
     end)
 end
 
@@ -1033,38 +1142,37 @@ function buildKeybindsTab()
     end
 
     for _, name in ipairs({ "AimHold", "AimToggle", "ESPToggle", "MenuToggle" }) do
-        local card = makeCard(44)
-        card.Size = UDim2.new(1, -8, 0, 44)
+        local row = makeRow(40)
 
         local label = Instance.new("TextLabel")
-        label.Size = UDim2.new(1, -120, 1, 0)
-        label.Position = UDim2.new(0, 12, 0, 0)
+        label.Size = UDim2.new(1, -130, 1, 0)
         label.BackgroundTransparency = 1
         label.Text = KeybindLabels[name]
-        label.TextColor3 = Color3.fromRGB(230, 235, 245)
+        label.TextColor3 = Settings.TextColor
         label.Font = Enum.Font.Gotham
-        label.TextSize = 13
+        label.TextSize = 14
         label.TextXAlignment = Enum.TextXAlignment.Left
-        label.Parent = card
+        label.Parent = row
 
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(0, 100, 0, 28)
-        btn.Position = UDim2.new(1, -112, 0.5, -14)
-        btn.BackgroundColor3 = Color3.fromRGB(50, 54, 68)
+        btn.Size = UDim2.new(0, 110, 0, 26)
+        btn.Position = UDim2.new(1, -116, 0.5, -13)
+        btn.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
         btn.BorderSizePixel = 0
         btn.Text = keyToString(Keybinds[name])
         btn.TextColor3 = Settings.AccentColor
         btn.Font = Enum.Font.GothamBold
         btn.TextSize = 12
-        btn.Parent = card
-        round(btn, 6)
+        btn.AutoButtonColor = false
+        btn.Parent = row
+        round(btn, 5)
 
         keybindButtons[name] = btn
 
         btn.MouseButton1Click:Connect(function()
             capturingKey = name
             btn.Text = "press..."
-            btn.BackgroundColor3 = Color3.fromRGB(0, 100, 170)
+            btn.BackgroundColor3 = Color3.fromRGB(60, 20, 40)
         end)
     end
 
@@ -1080,7 +1188,7 @@ function buildKeybindsTab()
                 Keybinds[capturingKey] = newBind
                 local btn = keybindButtons[capturingKey]
                 btn.Text = (typeof(newBind) == "EnumItem" and newBind.Name) or tostring(newBind)
-                btn.BackgroundColor3 = Color3.fromRGB(50, 54, 68)
+                btn.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
                 capturingKey = nil
             end
         end
@@ -1088,15 +1196,14 @@ function buildKeybindsTab()
 end
 
 -- ============ TAB INIT ============
-createTab("ESP")
-createTab("Aimbot")
-createTab("Silent")
-createTab("Colors")
-createTab("Keybinds")
+createTab("Visual", "◉")
+createTab("Combat", "✛")
+createTab("Colors", "◈")
+createTab("Keybinds", "⌘")
 
-selectTab("ESP")
+selectTab("Visual")
 
--- ============ HOTKEYS (só os 3) ============
+-- ============ HOTKEYS ============
 UserInputService.InputBegan:Connect(function(input, gp)
     if gp then return end
     if input.KeyCode == Keybinds.AimToggle or input.UserInputType == Keybinds.AimToggle then
@@ -1104,8 +1211,8 @@ UserInputService.InputBegan:Connect(function(input, gp)
     elseif input.KeyCode == Keybinds.ESPToggle or input.UserInputType == Keybinds.ESPToggle then
         Settings.ESPEnabled = not Settings.ESPEnabled
     elseif input.KeyCode == Keybinds.MenuToggle or input.UserInputType == Keybinds.MenuToggle then
-        Main.Visible = not Main.Visible
+        Window.Visible = not Window.Visible
     end
 end)
 
-print("[KANHA HUB v2.1] Carregado. F=Aimbot, H=ESP, RightShift=Menu.")
+print("[FEARLESS HUB v3] Carregado. F=Aimbot, H=ESP, RightShift=Menu.")
