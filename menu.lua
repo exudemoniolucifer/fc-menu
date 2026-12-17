@@ -1,10 +1,7 @@
 --[[
-    Fearless Contract — Menu v3.0 (AIMBOT MAXED)
-    Head/Neck/Chest targeting. Silent-style smooth aim.
-    Prediction, visibility check, team check, FOV, smooth, RCS.
-    Skeleton, tracer, box, health, name, distance, FOV circle.
-    Fully configurable: colors, keybinds, sliders, toggles.
---]]
+    Fearless Contract — Menu v4.0 (AIMBOT ULTRA)
+    Fixed syntax. Rebuilt bind system. Enhanced aimbot.
+]]
 
 local CONFIG = {
     -- Menu
@@ -13,25 +10,30 @@ local CONFIG = {
     Accent         = Color3.fromRGB(0, 200, 255),
     AccentDark     = Color3.fromRGB(14, 14, 18),
     AccentPanel    = Color3.fromRGB(24, 24, 32),
+    AccentSide     = Color3.fromRGB(18, 18, 24),
+    AccentText     = Color3.fromRGB(230, 230, 235),
 
     -- Aimbot
-    AimbotEnabled  = false,
-    AimbotKey      = Enum.KeyCode.E,
-    AimbotBindType = "key", -- "key" | "mouse4" | "mouse5"
-    AimbotMode     = "hold", -- "hold" | "toggle"
-
-    AimbotFOV      = 120,     -- 30 .. 900
-    AimbotSmooth   = 0.22,    -- 0.01 (instant) .. 1.0 (slow)
-    AimbotTarget   = "Head",  -- "Head" | "Neck" | "Chest" | "Nearest"
-    AimbotTeamCheck= true,
-    AimbotWallCheck= false,
+    AimbotEnabled   = false,
+    AimbotBindType  = "key",        -- "key" | "mouse4" | "mouse5"
+    AimbotKey       = Enum.KeyCode.E,
+    AimbotMode      = "hold",       -- "hold" | "toggle"
+    AimbotFOV       = 120,
+    AimbotSmooth    = 0.22,
+    AimbotPower     = 1.0,          -- 0.1 .. 3.0 (multiplier on speed)
+    AimbotTarget    = "Head",       -- "Head" | "Neck" | "Chest" | "Nearest" | "Priority"
+    AimbotTeamCheck = true,
+    AimbotWallCheck = false,
     AimbotPrediction = true,
-    AimbotPredFactor = 1.0,   -- 0 .. 2
-    AimbotMaxDist  = 2000,    -- 100 .. 5000
-    AimbotRCS      = false,   -- recoil compensation
-    AimbotRCSFactor= 0.5,     -- 0 .. 1
-    AimbotRandomize= false,   -- tiny jitter, humanized
-    AimbotRandomizeAmt = 0.3, -- 0 .. 2
+    AimbotPredFactor = 1.0,
+    AimbotGravity   = false,
+    AimbotMaxDist   = 2000,
+    AimbotRCS       = false,
+    AimbotRCSFactor = 0.5,
+    AimbotRandomize = false,
+    AimbotRandomizeAmt = 0.3,
+    AimbotSilent    = false,        -- mouse-move style
+    AimbotFOVShape  = "circle",     -- "circle" | "box"
 
     -- ESP
     ESPEnabled     = false,
@@ -52,6 +54,7 @@ local CONFIG = {
     FOVCircle      = true,
     FOVColor       = Color3.fromRGB(0, 200, 255),
     FOVThickness   = 1.5,
+    FOVFilled      = false,
 
     -- Movement
     SpeedEnabled   = false,
@@ -60,7 +63,6 @@ local CONFIG = {
     JumpValue      = 80,
 }
 
--- Services
 local Players      = game:GetService("Players")
 local RunService   = game:GetService("RunService")
 local UserInput    = game:GetService("UserInputService")
@@ -91,17 +93,21 @@ local function stroke(parent, color, thickness, transparency)
 end
 
 -- ============================================================
---  BUILD UI
+--  UI ROOT
 -- ============================================================
 local menuGui = Instance.new("ScreenGui")
 menuGui.Name = "FC_Menu"
 menuGui.ResetOnSpawn = false
 menuGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-menuGui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+local uiParentOk, uiParent = pcall(function()
+    if gethui then return gethui() end
+    return game:GetService("CoreGui")
+end)
+menuGui.Parent = uiParentOk and uiParent or LP:WaitForChild("PlayerGui")
 
 local main = Instance.new("Frame")
 main.Name = "Main"
-main.Size = UDim2.new(0, 560, 0, 500)
+main.Size = UDim2.new(0, 600, 0, 540)
 main.Position = UDim2.new(0, 40, 0, 40)
 main.BackgroundColor3 = CONFIG.AccentDark
 main.BorderSizePixel = 0
@@ -109,21 +115,11 @@ main.Active = true
 main.Draggable = true
 main.Parent = menuGui
 corner(main, 12)
-stroke(main, Color3.fromRGB(60, 60, 80), 1, 0.3)
-
-local mainGlow = Instance.new("ImageLabel")
-mainGlow.Size = UDim2.new(1, 30, 1, 30)
-mainGlow.Position = UDim2.new(0, -15, 0, -15)
-mainGlow.BackgroundTransparency = 1
-mainGlow.Image = "rbxassetid://5028857472"
-mainGlow.ImageColor3 = CONFIG.Accent
-mainGlow.ImageTransparency = 0.85
-mainGlow.ZIndex = 0
-mainGlow.Parent = main
+local mainStroke = stroke(main, Color3.fromRGB(60, 60, 80), 1, 0.3)
 
 local sidebar = Instance.new("Frame")
-sidebar.Size = UDim2.new(0, 150, 1, 0)
-sidebar.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+sidebar.Size = UDim2.new(0, 160, 1, 0)
+sidebar.BackgroundColor3 = CONFIG.AccentSide
 sidebar.BorderSizePixel = 0
 sidebar.ZIndex = 2
 sidebar.Parent = main
@@ -145,7 +141,7 @@ local subLogo = Instance.new("TextLabel")
 subLogo.Size = UDim2.new(1, -16, 0, 14)
 subLogo.Position = UDim2.new(0, 8, 0, 56)
 subLogo.BackgroundTransparency = 1
-subLogo.Text = "CONTRACT // v3.0"
+subLogo.Text = "CONTRACT // v4.0"
 subLogo.TextColor3 = Color3.fromRGB(120, 120, 140)
 subLogo.Font = Enum.Font.Gotham
 subLogo.TextSize = 9
@@ -192,8 +188,8 @@ statusText.ZIndex = 4
 statusText.Parent = statusPill
 
 local header = Instance.new("Frame")
-header.Size = UDim2.new(1, -150, 0, 44)
-header.Position = UDim2.new(0, 150, 0, 0)
+header.Size = UDim2.new(1, -160, 0, 44)
+header.Position = UDim2.new(0, 160, 0, 0)
 header.BackgroundTransparency = 1
 header.ZIndex = 3
 header.Parent = main
@@ -237,16 +233,16 @@ closeBtn.MouseButton1Click:Connect(function()
 end)
 
 local headerDiv = Instance.new("Frame")
-headerDiv.Size = UDim2.new(1, -170, 0, 1)
-headerDiv.Position = UDim2.new(0, 166, 0, 44)
+headerDiv.Size = UDim2.new(1, -180, 0, 1)
+headerDiv.Position = UDim2.new(0, 176, 0, 44)
 headerDiv.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
 headerDiv.BorderSizePixel = 0
 headerDiv.ZIndex = 3
 headerDiv.Parent = main
 
 local content = Instance.new("ScrollingFrame")
-content.Size = UDim2.new(1, -166, 1, -60)
-content.Position = UDim2.new(0, 158, 0, 52)
+content.Size = UDim2.new(1, -176, 1, -60)
+content.Position = UDim2.new(0, 168, 0, 52)
 content.BackgroundTransparency = 1
 content.BorderSizePixel = 0
 content.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -261,8 +257,32 @@ listLayout.Padding = UDim.new(0, 8)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = content
 
+-- Theme registry so color pickers can hot-swap colors
+local THEME = {
+    Accent      = CONFIG.Accent,
+    AccentPanel = CONFIG.AccentPanel,
+    AccentSide  = CONFIG.AccentSide,
+    AccentDark  = CONFIG.AccentDark,
+    AccentText  = CONFIG.AccentText,
+}
+local themeListeners = {}
+
+local function onTheme(key, fn)
+    if not themeListeners[key] then themeListeners[key] = {} end
+    table.insert(themeListeners[key], fn)
+end
+
+local function applyTheme(key, color)
+    THEME[key] = color
+    if themeListeners[key] then
+        for _, fn in ipairs(themeListeners[key]) do
+            pcall(fn, color)
+        end
+    end
+end
+
 -- ============================================================
---  WIDGET FACTORY
+--  WIDGETS
 -- ============================================================
 local function makeSection(label)
     local s = Instance.new("Frame")
@@ -292,17 +312,21 @@ local function makeToggle(label, initial, onChange)
     corner(holder, 8)
     local holderStroke = stroke(holder, Color3.fromRGB(45, 45, 62), 1, 0.3)
 
+    onTheme("AccentPanel", function(c) holder.BackgroundColor3 = c end)
+    onTheme("Accent", function(c) holderStroke.Color = c end)
+
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -70, 1, 0)
     lbl.Position = UDim2.new(0, 14, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = label
-    lbl.TextColor3 = Color3.fromRGB(230, 230, 235)
+    lbl.TextColor3 = CONFIG.AccentText
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 13
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.ZIndex = 2
     lbl.Parent = holder
+    onTheme("AccentText", function(c) lbl.TextColor3 = c end)
 
     local track = Instance.new("Frame")
     track.Size = UDim2.new(0, 38, 0, 18)
@@ -334,16 +358,14 @@ local function makeToggle(label, initial, onChange)
     local function refresh()
         local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
         if state then
-            track.BackgroundColor3 = Color3.fromRGB(0, 140, 220)
+            track.BackgroundColor3 = THEME.Accent
             knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
             TweenService:Create(knob, info, {Position = UDim2.new(1, -16, 0.5, -7)}):Play()
-            holderStroke.Color = Color3.fromRGB(0, 180, 255)
             holderStroke.Transparency = 0.2
         else
             track.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
             knob.BackgroundColor3 = Color3.fromRGB(150, 150, 165)
             TweenService:Create(knob, info, {Position = UDim2.new(0, 2, 0.5, -7)}):Play()
-            holderStroke.Color = Color3.fromRGB(45, 45, 62)
             holderStroke.Transparency = 0.3
         end
     end
@@ -354,9 +376,8 @@ local function makeToggle(label, initial, onChange)
         TweenService:Create(holder, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(30, 30, 40)}):Play()
     end)
     btn.MouseLeave:Connect(function()
-        TweenService:Create(holder, TweenInfo.new(0.15), {BackgroundColor3 = CONFIG.AccentPanel}):Play()
+        TweenService:Create(holder, TweenInfo.new(0.15), {BackgroundColor3 = THEME.AccentPanel}):Play()
     end)
-
     btn.MouseButton1Click:Connect(function()
         state = not state
         refresh()
@@ -374,30 +395,33 @@ local function makeSlider(label, min, max, initial, decimals, onChange)
     holder.Parent = content
     corner(holder, 8)
     stroke(holder, Color3.fromRGB(45, 45, 62), 1, 0.3)
+    onTheme("AccentPanel", function(c) holder.BackgroundColor3 = c end)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -90, 0, 20)
     lbl.Position = UDim2.new(0, 14, 0, 4)
     lbl.BackgroundTransparency = 1
     lbl.Text = label
-    lbl.TextColor3 = Color3.fromRGB(230, 230, 235)
+    lbl.TextColor3 = CONFIG.AccentText
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 13
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.ZIndex = 2
     lbl.Parent = holder
+    onTheme("AccentText", function(c) lbl.TextColor3 = c end)
 
     local valLbl = Instance.new("TextLabel")
     valLbl.Size = UDim2.new(0, 70, 0, 20)
     valLbl.Position = UDim2.new(1, -80, 0, 4)
     valLbl.BackgroundTransparency = 1
     valLbl.Text = string.format("%." .. (decimals or 0) .. "f", initial)
-    valLbl.TextColor3 = CONFIG.Accent
+    valLbl.TextColor3 = THEME.Accent
     valLbl.Font = Enum.Font.GothamBold
     valLbl.TextSize = 12
     valLbl.TextXAlignment = Enum.TextXAlignment.Right
     valLbl.ZIndex = 2
     valLbl.Parent = holder
+    onTheme("Accent", function(c) valLbl.TextColor3 = c end)
 
     local bar = Instance.new("Frame")
     bar.Size = UDim2.new(1, -28, 0, 4)
@@ -410,11 +434,12 @@ local function makeSlider(label, min, max, initial, decimals, onChange)
 
     local fill = Instance.new("Frame")
     fill.Size = UDim2.new((initial - min) / (max - min), 0, 1, 0)
-    fill.BackgroundColor3 = CONFIG.Accent
+    fill.BackgroundColor3 = THEME.Accent
     fill.BorderSizePixel = 0
     fill.ZIndex = 3
     fill.Parent = bar
     corner(fill, 2)
+    onTheme("Accent", function(c) fill.BackgroundColor3 = c end)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
@@ -469,23 +494,25 @@ local function makeDropdown(label, options, initial, onChange)
     holder.Parent = content
     corner(holder, 8)
     stroke(holder, Color3.fromRGB(45, 45, 62), 1, 0.3)
+    onTheme("AccentPanel", function(c) holder.BackgroundColor3 = c end)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -130, 1, 0)
     lbl.Position = UDim2.new(0, 14, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = label
-    lbl.TextColor3 = Color3.fromRGB(230, 230, 235)
+    lbl.TextColor3 = CONFIG.AccentText
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 13
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.ZIndex = 2
     lbl.Parent = holder
+    onTheme("AccentText", function(c) lbl.TextColor3 = c end)
 
     local cur = Instance.new("TextLabel")
     cur.Size = UDim2.new(0, 90, 0, 22)
     cur.Position = UDim2.new(1, -100, 0.5, -11)
-    cur.BackgroundColor3 = Color3.fromRGB(0, 140, 220)
+    cur.BackgroundColor3 = THEME.Accent
     cur.Text = initial
     cur.TextColor3 = Color3.fromRGB(255, 255, 255)
     cur.Font = Enum.Font.GothamBold
@@ -493,6 +520,7 @@ local function makeDropdown(label, options, initial, onChange)
     cur.ZIndex = 3
     cur.Parent = holder
     corner(cur, 5)
+    onTheme("Accent", function(c) cur.BackgroundColor3 = c end)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
@@ -525,18 +553,20 @@ local function makeColorPicker(label, initial, onChange)
     holder.Parent = content
     corner(holder, 8)
     stroke(holder, Color3.fromRGB(45, 45, 62), 1, 0.3)
+    onTheme("AccentPanel", function(c) holder.BackgroundColor3 = c end)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -70, 1, 0)
     lbl.Position = UDim2.new(0, 14, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = label
-    lbl.TextColor3 = Color3.fromRGB(230, 230, 235)
+    lbl.TextColor3 = CONFIG.AccentText
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 13
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.ZIndex = 2
     lbl.Parent = holder
+    onTheme("AccentText", function(c) lbl.TextColor3 = c end)
 
     local swatch = Instance.new("Frame")
     swatch.Size = UDim2.new(0, 44, 0, 22)
@@ -566,7 +596,12 @@ local function makeColorPicker(label, initial, onChange)
     return holder
 end
 
-local function makeBindRow(label, initialKey, initialType, onKeyChange, onTypeChange)
+-- ============================================================
+--  GLOBAL BIND SYSTEM
+-- ============================================================
+local PENDING_BIND = nil -- { label = TextLabel, callback = function(key, type) }
+
+local function makeBindRow(label, getInitial, onCapture)
     local holder = Instance.new("Frame")
     holder.Size = UDim2.new(1, -8, 0, 36)
     holder.BackgroundColor3 = CONFIG.AccentPanel
@@ -574,31 +609,34 @@ local function makeBindRow(label, initialKey, initialType, onKeyChange, onTypeCh
     holder.Parent = content
     corner(holder, 8)
     stroke(holder, Color3.fromRGB(45, 45, 62), 1, 0.3)
+    onTheme("AccentPanel", function(c) holder.BackgroundColor3 = c end)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -110, 1, 0)
     lbl.Position = UDim2.new(0, 14, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = label
-    lbl.TextColor3 = Color3.fromRGB(230, 230, 235)
+    lbl.TextColor3 = CONFIG.AccentText
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 13
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.ZIndex = 2
     lbl.Parent = holder
+    onTheme("AccentText", function(c) lbl.TextColor3 = c end)
 
     local kbKey = Instance.new("TextLabel")
     kbKey.Size = UDim2.new(0, 76, 0, 22)
     kbKey.Position = UDim2.new(1, -88, 0.5, -11)
-    kbKey.BackgroundColor3 = Color3.fromRGB(0, 140, 220)
+    kbKey.BackgroundColor3 = THEME.Accent
     kbKey.BorderSizePixel = 0
-    kbKey.Text = initialKey
+    kbKey.Text = getInitial()
     kbKey.TextColor3 = Color3.fromRGB(255, 255, 255)
     kbKey.Font = Enum.Font.GothamBold
     kbKey.TextSize = 11
     kbKey.ZIndex = 3
     kbKey.Parent = holder
     corner(kbKey, 5)
+    onTheme("Accent", function(c) kbKey.BackgroundColor3 = c end)
 
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 1, 0)
@@ -608,23 +646,27 @@ local function makeBindRow(label, initialKey, initialType, onKeyChange, onTypeCh
     btn.ZIndex = 10
     btn.Parent = holder
 
-    local binding = false
+    local function setDisplay(text)
+        kbKey.Text = text
+        kbKey.BackgroundColor3 = THEME.Accent
+    end
+
     btn.MouseButton1Click:Connect(function()
-        binding = true
         kbKey.Text = "..."
         kbKey.BackgroundColor3 = Color3.fromRGB(200, 140, 0)
-        onKeyChange(nil, function(key, typ)
-            kbKey.Text = key
-            kbKey.BackgroundColor3 = Color3.fromRGB(0, 140, 220)
-            binding = false
-        end)
+        PENDING_BIND = {
+            setDisplay = function(keyName)
+                setDisplay(keyName)
+            end,
+            callback = onCapture,
+        }
     end)
 
-    return holder
+    return holder, setDisplay
 end
 
 -- ============================================================
---  MOUSE SIDE BUTTONS
+--  MOUSE SIDE BUTTON DETECTION
 -- ============================================================
 local MOUSE_API_NAMES = {
     "ismousebuttonpressed",
@@ -632,7 +674,6 @@ local MOUSE_API_NAMES = {
     "is_mouse_button_pressed",
     "isMouseButtonPressed",
 }
-
 local env = (getfenv and getfenv()) or _G
 local mouseAPIs = {}
 for _, name in ipairs(MOUSE_API_NAMES) do
@@ -653,30 +694,45 @@ local function isMouseSidePressed(which)
 end
 
 -- ============================================================
---  UI BUILD — SECTIONS
+--  BUILD UI SECTIONS
 -- ============================================================
 makeSection("Combat — Aimbot")
-makeToggle("Aimbot",          CONFIG.AimbotEnabled,  function(v) CONFIG.AimbotEnabled  = v end)
-makeDropdown("Aimbot Mode",   {"hold", "toggle"},    CONFIG.AimbotMode,    function(v) CONFIG.AimbotMode     = v end)
-makeDropdown("Target Bone",   {"Head", "Neck", "Chest", "Nearest"}, CONFIG.AimbotTarget, function(v) CONFIG.AimbotTarget = v end)
-makeSlider  ("FOV Radius",    30, 900,               CONFIG.AimbotFOV,     0, function(v) CONFIG.AimbotFOV      = v end)
-makeSlider  ("Smooth",        0.01, 1.0,             CONFIG.AimbotSmooth,  2, function(v) CONFIG.AimbotSmooth   = v end)
-makeSlider  ("Prediction",    0, 2,                  CONFIG.AimbotPredFactor, 2, function(v) CONFIG.AimbotPredFactor = v end)
-makeSlider  ("Max Distance",  100, 5000,             CONFIG.AimbotMaxDist, 0, function(v) CONFIG.AimbotMaxDist  = v end)
-makeSlider  ("RCS Factor",    0, 1,                  CONFIG.AimbotRCSFactor, 2, function(v) CONFIG.AimbotRCSFactor = v end)
-makeToggle  ("Prediction",    CONFIG.AimbotPrediction, function(v) CONFIG.AimbotPrediction = v end)
-makeToggle  ("Team Check",    CONFIG.AimbotTeamCheck,  function(v) CONFIG.AimbotTeamCheck  = v end)
-makeToggle  ("Wall Check",    CONFIG.AimbotWallCheck,  function(v) CONFIG.AimbotWallCheck  = v end)
-makeToggle  ("RCS",           CONFIG.AimbotRCS,        function(v) CONFIG.AimbotRCS        = v end)
-makeToggle  ("Humanize Jitter", CONFIG.AimbotRandomize, function(v) CONFIG.AimbotRandomize = v end)
-makeSlider  ("Jitter Amount", 0, 2,                  CONFIG.AimbotRandomizeAmt, 2, function(v) CONFIG.AimbotRandomizeAmt = v end)
+makeToggle("Aimbot",            CONFIG.AimbotEnabled,   function(v) CONFIG.AimbotEnabled   = v end)
+makeDropdown("Aimbot Mode",     {"hold", "toggle"},     CONFIG.AimbotMode,     function(v) CONFIG.AimbotMode     = v end)
+makeDropdown("Target Bone",     {"Head","Neck","Chest","Nearest","Priority"}, CONFIG.AimbotTarget, function(v) CONFIG.AimbotTarget = v end)
+makeDropdown("FOV Shape",       {"circle","box"},       CONFIG.AimbotFOVShape, function(v) CONFIG.AimbotFOVShape = v end)
+makeSlider  ("FOV Radius",      30, 900,                CONFIG.AimbotFOV,      0, function(v) CONFIG.AimbotFOV = v end)
+makeSlider  ("Smooth",          0.01, 1.0,              CONFIG.AimbotSmooth,   2, function(v) CONFIG.AimbotSmooth = v end)
+makeSlider  ("Power",           0.1, 3.0,               CONFIG.AimbotPower,    2, function(v) CONFIG.AimbotPower = v end)
+makeSlider  ("Prediction",      0, 2,                   CONFIG.AimbotPredFactor, 2, function(v) CONFIG.AimbotPredFactor = v end)
+makeSlider  ("Max Distance",    100, 5000,              CONFIG.AimbotMaxDist,  0, function(v) CONFIG.AimbotMaxDist = v end)
+makeSlider  ("RCS Factor",      0, 1,                   CONFIG.AimbotRCSFactor, 2, function(v) CONFIG.AimbotRCSFactor = v end)
+makeSlider  ("Jitter Amount",   0, 2,                   CONFIG.AimbotRandomizeAmt, 2, function(v) CONFIG.AimbotRandomizeAmt = v end)
+makeToggle  ("Prediction",      CONFIG.AimbotPrediction, function(v) CONFIG.AimbotPrediction = v end)
+makeToggle  ("Gravity Comp",    CONFIG.AimbotGravity,    function(v) CONFIG.AimbotGravity    = v end)
+makeToggle  ("Team Check",      CONFIG.AimbotTeamCheck,  function(v) CONFIG.AimbotTeamCheck  = v end)
+makeToggle  ("Wall Check",      CONFIG.AimbotWallCheck,  function(v) CONFIG.AimbotWallCheck  = v end)
+makeToggle  ("RCS",             CONFIG.AimbotRCS,        function(v) CONFIG.AimbotRCS        = v end)
+makeToggle  ("Humanize Jitter", CONFIG.AimbotRandomize,  function(v) CONFIG.AimbotRandomize  = v end)
+makeToggle  ("Silent Aim",      CONFIG.AimbotSilent,     function(v) CONFIG.AimbotSilent     = v end)
 
 makeSection("Binds")
-makeBindRow("Aimbot Bind", CONFIG.AimbotKey.Name, CONFIG.AimbotBindType,
-    function(self, cb) -- register binder callback
-        _G.__FC_BIND_CB = cb
+makeBindRow("Aimbot Bind",
+    function()
+        if CONFIG.AimbotBindType == "mouse4" then return "Mouse4" end
+        if CONFIG.AimbotBindType == "mouse5" then return "Mouse5" end
+        return CONFIG.AimbotKey.Name
     end,
-    nil)
+    function(keyName, typ)
+        if typ == "key" then
+            CONFIG.AimbotBindType = "key"
+            local ok, kc = pcall(function() return Enum.KeyCode[keyName] end)
+            if ok and kc then CONFIG.AimbotKey = kc end
+        else
+            CONFIG.AimbotBindType = typ
+        end
+    end
+)
 
 makeSection("Visuals — ESP")
 makeToggle("ESP",             CONFIG.ESPEnabled,   function(v) CONFIG.ESPEnabled   = v end)
@@ -694,6 +750,7 @@ makeColorPicker("Team Color",  CONFIG.ESPTeamCol,    function(c) CONFIG.ESPTeamC
 
 makeSection("FOV Circle")
 makeToggle("FOV Circle",       CONFIG.FOVCircle,     function(v) CONFIG.FOVCircle     = v end)
+makeToggle("FOV Filled",       CONFIG.FOVFilled,     function(v) CONFIG.FOVFilled     = v end)
 makeSlider("FOV Thickness",    0.5, 5,               CONFIG.FOVThickness, 1, function(v) CONFIG.FOVThickness = v end)
 makeColorPicker("FOV Color",   CONFIG.FOVColor,      function(c) CONFIG.FOVColor = c end)
 
@@ -703,16 +760,32 @@ makeSlider("Speed Value",      16, 200,              CONFIG.SpeedValue, 0, funct
 makeToggle("Jump Hack",        CONFIG.JumpEnabled,   function(v) CONFIG.JumpEnabled = v end)
 makeSlider("Jump Power",       50, 500,              CONFIG.JumpValue, 0, function(v) CONFIG.JumpValue = v end)
 
+makeSection("Menu Theme")
+makeColorPicker("Accent",       CONFIG.Accent,       function(c) applyTheme("Accent", c) end)
+makeColorPicker("Panel",        CONFIG.AccentPanel,  function(c) applyTheme("AccentPanel", c) end)
+makeColorPicker("Sidebar",      CONFIG.AccentSide,   function(c) applyTheme("AccentSide", c) end)
+makeColorPicker("Background",   CONFIG.AccentDark,   function(c) applyTheme("AccentDark", c) end)
+
+onTheme("AccentDark",  function(c) main.BackgroundColor3 = c end)
+onTheme("AccentSide",  function(c) sidebar.BackgroundColor3 = c end)
+onTheme("Accent",      function(c) mainStroke.Color = c; logo.TextColor3 = c; content.ScrollBarImageColor3 = c end)
+
 -- ============================================================
 --  DRAWING OBJECTS
 -- ============================================================
 local fovCircle
+local fovBox
 if HAS_DRAWING then
     fovCircle = Drawing.new("Circle")
     fovCircle.Thickness = CONFIG.FOVThickness
     fovCircle.NumSides = 64
     fovCircle.Transparency = 1
     fovCircle.Filled = false
+
+    fovBox = Drawing.new("Square")
+    fovBox.Thickness = CONFIG.FOVThickness
+    fovBox.Filled = false
+    fovBox.Visible = false
 end
 
 local espCache = {}
@@ -774,11 +847,22 @@ local function createESP()
     return e
 end
 
+local function hideESP(e)
+    if not e then return end
+    for k, obj in pairs(e) do
+        if k == "bones" then
+            for _, b in pairs(obj) do b.Visible = false end
+        else
+            obj.Visible = false
+        end
+    end
+end
+
 local function removeESP(player)
     local e = espCache[player]
     if not e then return end
-    for _, obj in pairs(e) do
-        if typeof(obj) == "table" then
+    for k, obj in pairs(e) do
+        if k == "bones" then
             for _, b in pairs(obj) do
                 if b and b.Remove then b:Remove() end
             end
@@ -789,33 +873,28 @@ local function removeESP(player)
     espCache[player] = nil
 end
 
-local function hideAllESP()
-    for _, e in pairs(espCache) do
-        for k, obj in pairs(e) do
-            if k == "bones" then
-                for _, b in pairs(obj) do b.Visible = false end
-            else
-                obj.Visible = false
-            end
-        end
-    end
-end
-
-local lastESP = false
-
 local function getSkeletonPoints(char)
     local pts = {}
-    for _, name in ipairs({"Head","UpperTorso","LowerTorso","LeftUpperArm","LeftLowerArm","LeftHand","RightUpperArm","RightLowerArm","RightHand","LeftUpperLeg","LeftLowerLeg","LeftFoot","RightUpperLeg","RightLowerLeg","RightFoot"}) do
+    local names = {
+        "Head","UpperTorso","LowerTorso",
+        "LeftUpperArm","LeftLowerArm","LeftHand",
+        "RightUpperArm","RightLowerArm","RightHand",
+        "LeftUpperLeg","LeftLowerLeg","LeftFoot",
+        "RightUpperLeg","RightLowerLeg","RightFoot"
+    }
+    for _, name in ipairs(names) do
         local p = char:FindFirstChild(name)
         if p then pts[name] = p end
     end
     return pts
 end
 
+local lastESP = false
+
 local function updateESP()
     if not CONFIG.ESPEnabled then
         if lastESP then
-            hideAllESP()
+            for _, e in pairs(espCache) do hideESP(e) end
             lastESP = false
         end
         return
@@ -827,116 +906,103 @@ local function updateESP()
     local vp = Camera.ViewportSize
     local myChar = LP.Character
     local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-    local vpCenter = Vector2.new(vp.X/2, vp.Y/2)
+    local vpCenter = Vector2.new(vp.X / 2, vp.Y / 2)
 
     for _, plr in Players:GetPlayers() do
-        if plr == LP then continue end
+        if plr ~= LP then
+            local char = plr.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            local hum  = char and char:FindFirstChild("Humanoid")
+            local e    = espCache[plr]
 
-        local char = plr.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        local hum  = char and char:FindFirstChild("Humanoid")
+            if not (char and root and hum and hum.Health > 0) then
+                if e then hideESP(e) end
+            else
+                if not e then
+                    e = createESP()
+                    if e then espCache[plr] = e end
+                end
 
-        local e = espCache[plr]
-        if not (char and root and hum and hum.Health > 0) then
-            if e then
-                for k, obj in pairs(e) do
-                    if k == "bones" then
-                        for _, b in pairs(obj) do b.Visible = false end
+                if e then
+                    local pos, onScreen = Camera:WorldToViewportPoint(root.Position)
+
+                    if not onScreen then
+                        hideESP(e)
                     else
-                        obj.Visible = false
+                        local distance = myRoot and (root.Position - myRoot.Position).Magnitude or 0
+                        local scale = math.clamp(1500 / math.max(distance, 1), 20, 320)
+                        local w, h = scale * 0.55, scale * 1.1
+
+                        local color = CONFIG.ESPEnemyColor
+                        local isTeam = CONFIG.AimbotTeamCheck and plr.Team and LP.Team and plr.Team == LP.Team
+                        if isTeam and CONFIG.ESPTeamColor then
+                            color = CONFIG.ESPTeamCol
+                        end
+
+                        e.box.Thickness = CONFIG.ESPBoxThickness
+                        e.box.Color = color
+                        e.box.Size = Vector2.new(w, h)
+                        e.box.Position = Vector2.new(pos.X - w / 2, pos.Y - h / 2)
+                        e.box.Visible = CONFIG.ESPBox
+
+                        e.name.Text = plr.Name
+                        e.name.Position = Vector2.new(pos.X, pos.Y - h / 2 - 16)
+                        e.name.Color = color
+                        e.name.Visible = CONFIG.ESPName
+
+                        e.hp.Text = string.format("%d HP", math.floor(hum.Health))
+                        e.hp.Position = Vector2.new(pos.X + w / 2 + 4, pos.Y - 6)
+                        e.hp.Color = Color3.fromRGB(255, 255, 255)
+                        e.hp.Visible = CONFIG.ESPHealth
+
+                        e.dist.Text = string.format("%dm", math.floor(distance))
+                        e.dist.Position = Vector2.new(pos.X, pos.Y + h / 2 + 2)
+                        e.dist.Color = Color3.fromRGB(200, 200, 200)
+                        e.dist.Visible = CONFIG.ESPDistance
+
+                        e.tracer.From = Vector2.new(vpCenter.X, 0)
+                        e.tracer.To = Vector2.new(pos.X, pos.Y)
+                        e.tracer.Color = color
+                        e.tracer.Visible = CONFIG.ESPTracer
+
+                        if CONFIG.ESPSkeleton then
+                            local pts = getSkeletonPoints(char)
+                            for i, bone in ipairs(SKELETON_BONES) do
+                                local a, b = pts[bone[1]], pts[bone[2]]
+                                local line = e.bones[i]
+                                if a and b then
+                                    local pa, oa = Camera:WorldToViewportPoint(a.Position)
+                                    local pb, ob = Camera:WorldToViewportPoint(b.Position)
+                                    if oa and ob then
+                                        line.From = Vector2.new(pa.X, pa.Y)
+                                        line.To = Vector2.new(pb.X, pb.Y)
+                                        line.Color = color
+                                        line.Thickness = CONFIG.ESPSkeletonThick
+                                        line.Visible = true
+                                    else
+                                        line.Visible = false
+                                    end
+                                else
+                                    line.Visible = false
+                                end
+                            end
+                        else
+                            for _, b in pairs(e.bones) do b.Visible = false end
+                        end
                     end
                 end
             end
-            continue
-        end
-
-        if not e then
-            e = createESP()
-            if not e then continue end
-            espCache[plr] = e
-        end
-
-        local pos, onScreen = Camera:WorldToViewportPoint(root.Position)
-        if not onScreen then
-            for k, obj in pairs(e) do
-                if k == "bones" then
-                    for _, b in pairs(obj) do b.Visible = false end
-                else
-                    obj.Visible = false
-                end
-            end
-            continue
-        end
-
-        local distance = myRoot and (root.Position - myRoot.Position).Magnitude or 0
-        local scale = math.clamp(1500 / math.max(distance, 1), 20, 320)
-        local w, h = scale * 0.55, scale * 1.1
-
-        local color = CONFIG.ESPEnemyColor
-        local isTeam = CONFIG.AimbotTeamCheck and plr.Team and LP.Team and plr.Team == LP.Team
-        if isTeam and CONFIG.ESPTeamColor then
-            color = CONFIG.ESPTeamCol
-        end
-
-        e.box.Thickness = CONFIG.ESPBoxThickness
-        e.box.Color = color
-        e.box.Size = Vector2.new(w, h)
-        e.box.Position = Vector2.new(pos.X - w/2, pos.Y - h/2)
-        e.box.Visible = CONFIG.ESPBox
-
-        e.name.Text = plr.Name
-        e.name.Position = Vector2.new(pos.X, pos.Y - h/2 - 16)
-        e.name.Color = color
-        e.name.Visible = CONFIG.ESPName
-
-        e.hp.Text = string.format("%d HP", math.floor(hum.Health))
-        e.hp.Position = Vector2.new(pos.X + w/2 + 4, pos.Y - 6)
-        e.hp.Color = Color3.fromRGB(255, 255, 255)
-        e.hp.Visible = CONFIG.ESPHealth
-
-        e.dist.Text = string.format("%dm", math.floor(distance))
-        e.dist.Position = Vector2.new(pos.X, pos.Y + h/2 + 2)
-        e.dist.Color = Color3.fromRGB(200, 200, 200)
-        e.dist.Visible = CONFIG.ESPDistance
-
-        e.tracer.From = Vector2.new(vpCenter.X, 0)
-        e.tracer.To = Vector2.new(pos.X, pos.Y)
-        e.tracer.Color = color
-        e.tracer.Visible = CONFIG.ESPTracer
-
-        -- Skeleton
-        if CONFIG.ESPSkeleton then
-            local pts = getSkeletonPoints(char)
-            for i, bone in ipairs(SKELETON_BONES) do
-                local a, b = pts[bone[1]], pts[bone[2]]
-                local line = e.bones[i]
-                if a and b then
-                    local pa, oa = Camera:WorldToViewportPoint(a.Position)
-                    local pb, ob = Camera:WorldToViewportPoint(b.Position)
-                    if oa and ob then
-                        line.From = Vector2.new(pa.X, pa.Y)
-                        line.To = Vector2.new(pb.X, pb.Y)
-                        line.Color = color
-                        line.Thickness = CONFIG.ESPSkeletonThick
-                        line.Visible = true
-                    else
-                        line.Visible = false
-                    end
-                else
-                    line.Visible = false
-                end
-            end
-        else
-            for _, b in pairs(e.bones) do b.Visible = false end
         end
     end
 end
 
 -- ============================================================
---  AIMBOT LOGIC
+--  AIMBOT
 -- ============================================================
 local aimbotActive = false
 local toggleState = false
+local rcsAccum = Vector2.new(0, 0)
+local rcsLastLook = nil
 
 local function hasLineOfSight(char)
     local head = char:FindFirstChild("Head")
@@ -949,8 +1015,8 @@ local function hasLineOfSight(char)
     return result == nil or result.Instance:IsDescendantOf(char)
 end
 
-local function getBonePosition(char)
-    local t = CONFIG.AimbotTarget
+local function getBonePosition(char, overrideTarget)
+    local t = overrideTarget or CONFIG.AimbotTarget
     if t == "Head" then
         local p = char:FindFirstChild("Head")
         return p and p.Position
@@ -961,54 +1027,79 @@ local function getBonePosition(char)
         local p = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
         return p and p.Position
     else
-        local p = char:FindFirstChild("Head")
+        local p = char:FindFirstChild("Head") or char:FindFirstChild("UpperTorso")
         return p and p.Position
     end
 end
 
+local function isTeamMate(plr)
+    return CONFIG.AimbotTeamCheck and plr.Team and LP.Team and plr.Team == LP.Team
+end
+
 local function getTarget()
-    local best, bestDist = nil, math.huge
-    local vpCenter = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    local best, bestScore = nil, math.huge
+    local vpCenter = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
     local fov = CONFIG.AimbotFOV / 2
     local myChar = LP.Character
     local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    local mode = CONFIG.AimbotTarget
 
     for _, plr in Players:GetPlayers() do
-        if plr == LP then continue end
-        if CONFIG.AimbotTeamCheck and plr.Team and LP.Team and plr.Team == LP.Team then continue end
+        if plr ~= LP and not isTeamMate(plr) then
+            local char = plr.Character
+            local hum  = char and char:FindFirstChild("Humanoid")
+            if char and hum and hum.Health > 0 then
+                local bonePos = getBonePosition(char)
+                if bonePos then
+                    local tooFar = false
+                    if myRoot then
+                        local dist3D = (bonePos - myRoot.Position).Magnitude
+                        if dist3D > CONFIG.AimbotMaxDist then tooFar = true end
+                    end
 
-        local char = plr.Character
-        if not char then continue end
-        local hum  = char:FindFirstChild("Humanoid")
-        if not (hum and hum.Health > 0) then continue end
+                    if not tooFar then
+                        local screenPos, onScreen = Camera:WorldToViewportPoint(bonePos)
+                        if onScreen then
+                            local fovDist = (Vector2.new(screenPos.X, screenPos.Y) - vpCenter).Magnitude
+                            local inFov = fovDist <= fov
 
-        local bonePos = getBonePosition(char)
-        if not bonePos then continue end
-
-        if myRoot then
-            local dist3D = (bonePos - myRoot.Position).Magnitude
-            if dist3D > CONFIG.AimbotMaxDist then continue end
+                            if inFov and (not CONFIG.AimbotWallCheck or hasLineOfSight(char)) then
+                                local score = fovDist
+                                if mode == "Nearest" and myRoot then
+                                    score = (bonePos - myRoot.Position).Magnitude
+                                elseif mode == "Priority" then
+                                    -- lowest health weighted
+                                    score = fovDist * (hum.Health / hum.MaxHealth)
+                                end
+                                if score < bestScore then
+                                    best, bestScore = char, score
+                                end
+                            end
+                        end
+                    end
+                end
+            end
         end
-
-        local screenPos, onScreen = Camera:WorldToViewportPoint(bonePos)
-        if not onScreen then continue end
-
-        local dist = (Vector2.new(screenPos.X, screenPos.Y) - vpCenter).Magnitude
-        if dist > fov then continue end
-
-        if CONFIG.AimbotWallCheck and not hasLineOfSight(char) then continue end
-        if dist < bestDist then best, bestDist = char, dist end
     end
     return best
 end
 
-local rcsAccum = Vector2.new(0, 0)
+local function isAimbotBindPressed()
+    if CONFIG.AimbotBindType == "mouse4" then
+        return isMouseSidePressed(4)
+    elseif CONFIG.AimbotBindType == "mouse5" then
+        return isMouseSidePressed(5)
+    end
+    return UserInput:IsKeyDown(CONFIG.AimbotKey)
+end
 
 local function applyAimbot(dt)
     if not (CONFIG.AimbotEnabled and aimbotActive) then
         rcsAccum = Vector2.new(0, 0)
+        rcsLastLook = Camera.CFrame.LookVector
         return
     end
+
     local char = getTarget()
     if not char then
         rcsAccum = Vector2.new(0, 0)
@@ -1019,14 +1110,21 @@ local function applyAimbot(dt)
     if not bonePos then return end
 
     local targetPos = bonePos
+
     if CONFIG.AimbotPrediction then
-        local bone = char:FindFirstChild("Head")
+        local bone = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
         local vel = bone and bone.AssemblyLinearVelocity or Vector3.zero
         local mag = vel.Magnitude
-        if mag > 150 then
-            vel = vel.Unit * 150
-        end
+        if mag > 200 then vel = vel.Unit * 200 end
         targetPos = targetPos + vel * dt * CONFIG.AimbotPredFactor
+    end
+
+    if CONFIG.AimbotGravity then
+        -- simple gravity drop compensation
+        local origin = Camera.CFrame.Position
+        local dist = (targetPos - origin).Magnitude
+        local t = dist / 400
+        targetPos = targetPos + Vector3.new(0, 0.5 * 196.2 * t * t * 0.5, 0)
     end
 
     if CONFIG.AimbotRandomize and CONFIG.AimbotRandomizeAmt > 0 then
@@ -1040,38 +1138,56 @@ local function applyAimbot(dt)
 
     local desired = CFrame.new(Camera.CFrame.Position, targetPos)
 
-    -- RCS: check camera recoil offset (if viewmodel recoils, compensate)
     if CONFIG.AimbotRCS then
-        local camAng = Camera.CFrame.LookVector
-        local wantAng = (targetPos - Camera.CFrame.Position).Unit
-        local recoil = Vector2.new(
-            (camAng.X - wantAng.X) * CONFIG.AimbotRCSFactor * 2,
-            (camAng.Y - wantAng.Y) * CONFIG.AimbotRCSFactor * 2
-        )
-        rcsAccum = rcsAccum:Lerp(recoil, 0.15)
+        if rcsLastLook then
+            local curLook = Camera.CFrame.LookVector
+            local recoilDelta = Vector2.new(
+                (curLook.X - rcsLastLook.X),
+                (curLook.Y - rcsLastLook.Y)
+            )
+            rcsAccum = rcsAccum:Lerp(recoilDelta * CONFIG.AimbotRCSFactor * 10, 0.2)
+        end
+        rcsLastLook = Camera.CFrame.LookVector
     else
-        rcsAccum = rcsAccum:Lerp(Vector2.zero, 0.15)
+        rcsAccum = rcsAccum:Lerp(Vector2.zero, 0.2)
     end
 
-    local alpha = math.clamp(1 - math.exp(-CONFIG.AimbotSmooth * 60 * dt), 0, 1)
-    Camera.CFrame = Camera.CFrame:Lerp(desired, alpha)
+    local power = math.clamp(CONFIG.AimbotPower, 0.1, 3.0)
+    local smoothBase = math.clamp(CONFIG.AimbotSmooth, 0.01, 1.0)
+    local alpha = math.clamp(1 - math.exp(-smoothBase * 60 * power * dt), 0, 1)
+
+    if CONFIG.AimbotSilent then
+        -- mouse-move style (best-effort; depends on executor)
+        local relX = desired.LookVector.X - Camera.CFrame.LookVector.X
+        local relY = desired.LookVector.Y - Camera.CFrame.LookVector.Y
+        local ok, mousemoverel = pcall(function()
+            local env2 = (getfenv and getfenv()) or _G
+            return env2.mousemoverel
+        end)
+        if ok and type(mousemoverel) == "function" then
+            pcall(mousemoverel, relX * alpha * 400, relY * alpha * 400)
+        else
+            Camera.CFrame = Camera.CFrame:Lerp(desired, alpha)
+        end
+    else
+        Camera.CFrame = Camera.CFrame:Lerp(desired, alpha)
+    end
 end
 
 -- ============================================================
---  INPUT / BIND
+--  INPUT
 -- ============================================================
-local bindingMode = false
-local bindCallback = nil
-
 UserInput.InputBegan:Connect(function(input, processed)
     if processed then return end
 
-    if bindingMode and input.UserInputType == Enum.UserInputType.Keyboard then
-        CONFIG.AimbotBindType = "key"
-        CONFIG.AimbotKey = input.KeyCode
-        if bindCallback then bindCallback(input.KeyCode.Name, "key") end
-        bindingMode = false
-        return
+    -- bind capture (highest priority)
+    if PENDING_BIND then
+        if input.UserInputType == Enum.UserInputType.Keyboard then
+            PENDING_BIND.callback(input.KeyCode.Name, "key")
+            PENDING_BIND.setDisplay(input.KeyCode.Name)
+            PENDING_BIND = nil
+            return
+        end
     end
 
     if input.KeyCode == CONFIG.MenuKey then
@@ -1079,29 +1195,31 @@ UserInput.InputBegan:Connect(function(input, processed)
         main.Visible = CONFIG.MenuVisible
     end
 
-    if CONFIG.AimbotEnabled then
-        if CONFIG.AimbotMode == "toggle" then
-            if CONFIG.AimbotBindType == "key" and input.KeyCode == CONFIG.AimbotKey then
-                toggleState = not toggleState
-            end
+    if CONFIG.AimbotEnabled and CONFIG.AimbotMode == "toggle" then
+        local isBind = false
+        if CONFIG.AimbotBindType == "key" and input.KeyCode == CONFIG.AimbotKey then
+            isBind = true
+        end
+        if isBind then
+            toggleState = not toggleState
         end
     end
 end)
 
--- Expose binder callback into makeBindRow (we set via closure)
-_G.__FC_BIND_CB = function(key, typ)
-    -- no-op; the row itself handles text
-end
-
--- Wire up bind row properly: replace placeholder callback
-local function isAimbotBindPressed()
-    if CONFIG.AimbotBindType == "mouse4" then
-        return isMouseSidePressed(4)
-    elseif CONFIG.AimbotBindType == "mouse5" then
-        return isMouseSidePressed(5)
+-- mouse-side capture inside bind
+RunService.RenderStepped:Connect(function()
+    if PENDING_BIND then
+        if isMouseSidePressed(4) then
+            PENDING_BIND.callback("Mouse4", "mouse4")
+            PENDING_BIND.setDisplay("Mouse4")
+            PENDING_BIND = nil
+        elseif isMouseSidePressed(5) then
+            PENDING_BIND.callback("Mouse5", "mouse5")
+            PENDING_BIND.setDisplay("Mouse5")
+            PENDING_BIND = nil
+        end
     end
-    return UserInput:IsKeyDown(CONFIG.AimbotKey)
-end
+end)
 
 -- ============================================================
 --  MOVEMENT
@@ -1111,7 +1229,7 @@ local originalSpeed = 16
 local jumpWasEnabled = false
 local originalJump = 50
 
-RunService.Heartbeat:Connect(function(dt)
+RunService.Heartbeat:Connect(function()
     local char = LP.Character
     local hum = char and char:FindFirstChild("Humanoid")
     if not hum then return end
@@ -1149,18 +1267,6 @@ local ESP_INTERVAL = 1 / 30
 RunService.RenderStepped:Connect(function(dt)
     Camera = workspace.CurrentCamera
 
-    -- binding mouse side
-    if bindingMode then
-        if isMouseSidePressed(4) then
-            CONFIG.AimbotBindType = "mouse4"
-            bindingMode = false
-        elseif isMouseSidePressed(5) then
-            CONFIG.AimbotBindType = "mouse5"
-            bindingMode = false
-        end
-    end
-
-    -- aimbot activation
     if CONFIG.AimbotEnabled then
         if CONFIG.AimbotMode == "toggle" then
             aimbotActive = toggleState
@@ -1173,16 +1279,30 @@ RunService.RenderStepped:Connect(function(dt)
 
     applyAimbot(dt)
 
-    espAccum += dt
+    espAccum = espAccum + dt
     if espAccum >= ESP_INTERVAL then
         espAccum = 0
 
+        local vp = Camera.ViewportSize
+        local center = Vector2.new(vp.X / 2, vp.Y / 2)
+        local fovOn = CONFIG.FOVCircle and CONFIG.AimbotEnabled
+
         if fovCircle then
-            fovCircle.Visible = CONFIG.FOVCircle and CONFIG.AimbotEnabled
-            fovCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+            fovCircle.Visible = fovOn and CONFIG.AimbotFOVShape == "circle"
+            fovCircle.Position = center
             fovCircle.Radius = CONFIG.AimbotFOV / 2
             fovCircle.Color = CONFIG.FOVColor
             fovCircle.Thickness = CONFIG.FOVThickness
+            fovCircle.Filled = CONFIG.FOVFilled
+        end
+        if fovBox then
+            fovBox.Visible = fovOn and CONFIG.AimbotFOVShape == "box"
+            local size = CONFIG.AimbotFOV
+            fovBox.Size = Vector2.new(size, size)
+            fovBox.Position = Vector2.new(center.X - size / 2, center.Y - size / 2)
+            fovBox.Color = CONFIG.FOVColor
+            fovBox.Thickness = CONFIG.FOVThickness
+            fovBox.Filled = CONFIG.FOVFilled
         end
 
         updateESP()
@@ -1191,4 +1311,4 @@ end)
 
 Players.PlayerRemoving:Connect(removeESP)
 
-print("[FC Menu] v3.0 carregado. Aimbot maxed. Tudo configurável.")
+print("[FC Menu] v4.0 carregado. Aimbot ULTRA. Tudo configurável.")
